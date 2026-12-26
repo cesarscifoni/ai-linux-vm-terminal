@@ -64,7 +64,11 @@ class PersistentSSHSession:
                 cmd,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,  # Unifica stdout e stderr na sessão interativa
+                # Nota de arquitetura: stderr é intencionalmente unificado em stdout
+                # (single-pipe framing) para manter a ordenação determinística dos
+                # sentinelas START/END e evitar deadlock de buffer em pipes separados.
+                # Para stdout/stderr separados, utilize persistent=False em vm_terminal.
+                stderr=subprocess.STDOUT,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
@@ -220,6 +224,7 @@ class PersistentSSHSession:
                 "command": command,
                 "stdout": raw_output,
                 "stderr": "",
+                "stderr_merged": True,
                 "exit_code": exit_code,
                 "cwd": self.current_cwd,
                 "duration_ms": duration_ms,

@@ -81,8 +81,24 @@ Todas as configurações possuem padrões seguros e podem ser customizadas:
 | `VM_SSH_PORT` | `2222` | Porta SSH mapeada da VM |
 | `VM_USER` | `ubuntu` | Usuário Linux para login SSH |
 | `SSH_KEY_PATH` | *(automático: ~/.ssh/)* | Caminho customizado para a chave privada SSH |
+| `ALLOWED_VM_HOSTS` | `127.0.0.1,localhost` | Allowlist de hosts/IPs permitidos para conexões SSH |
+| `ALLOW_CUSTOM_SSH_TARGET` | `false` | Quando `false`, rejeita overrides de `host`, `port`, `user` ou `key_path` vindos do LLM |
 | `CMD_TIMEOUT_SECONDS` | `60` | Tempo limite padrão por comando |
 | `VM_BOOT_TIMEOUT_SECONDS` | `120` | Tempo máximo aguardando o boot e SSH da VM |
+
+---
+
+## 🛡️ Security Model & Threat Boundary
+
+* **Isolamento Host vs. Guest**: Os comandos solicitados pelo agente são encaminhados via OpenSSH para a VM Linux no VirtualBox. Os processos locais (`VBoxManage` e `ssh`) são sempre invocados com lista de argumentos (`shell=False`), evitando injeção de comandos no sistema hospedeiro.
+* **Proteção contra SSH Target Pivoting / Prompt Injection**: Por padrão (`ALLOW_CUSTOM_SSH_TARGET=false`), os handlers `vm_terminal`, `vm_status` e `vm_start` rejeitam qualquer tentativa do LLM de sobrescrever `host`, `port`, `user` ou `key_path` para valores diferentes dos defaults configurados no servidor. Mesmo quando habilitado explicitamente (`ALLOW_CUSTOM_SSH_TARGET=true`), o servidor exige:
+  * `host` presente em `ALLOWED_VM_HOSTS` (padrão: `127.0.0.1,localhost`);
+  * `port` inteiro no intervalo `1..65535`;
+  * `user` sem espaços ou prefixo `-` (evita injeção de flags OpenSSH);
+  * `key_path` sem segmentos `..` (path traversal) nem bytes nulos.
+* **Limites de Execução e Saída**: Comandos acima de `MAX_CMD_LENGTH` (10.000 caracteres) são rejeitados, saídas acima de `MAX_OUTPUT_LENGTH` (50.000 caracteres) são truncadas e timeouts de comando/boot são aplicados.
+* **Framing de `stderr` na Sessão Persistente**: No modo `persistent=true`, o servidor unifica `stderr` em `stdout` (`stderr=subprocess.STDOUT`, sinalizado via `"stderr_merged": true` no JSON de resposta) para preservar a ordenação determinística dos sentinelas e evitar deadlocks de pipe. Quando `stdout` e `stderr` separados forem necessários, use `persistent=false`.
+* **Trust Boundary do Ambiente de Laboratório**: O cliente SSH utiliza `StrictHostKeyChecking=accept-new` (TOFU) para facilitar uso em VMs locais descartáveis. Em ambientes compartilhados ou com requisitos estritos de autenticidade de host, pré-popule `~/.ssh/known_hosts` e endureça a política OpenSSH conforme o caso de uso.
 
 ---
 
