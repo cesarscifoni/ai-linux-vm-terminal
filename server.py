@@ -47,6 +47,14 @@ TOOLS = {
                 "vm_name": {
                     "type": "string",
                     "description": "Nome da máquina virtual no VirtualBox (ex: 'Ubuntu-Lab', 'Debian-Server'). Se omitido, usa a padrão configurada."
+                },
+                "host": {
+                    "type": "string",
+                    "description": "Host/IP da VM para checagem SSH (deve coincidir com o default, salvo se ALLOW_CUSTOM_SSH_TARGET=true)."
+                },
+                "port": {
+                    "type": "integer",
+                    "description": "Porta SSH da VM para checagem (deve coincidir com o default, salvo se ALLOW_CUSTOM_SSH_TARGET=true)."
                 }
             }
         }

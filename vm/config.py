@@ -28,3 +28,23 @@ VM_BOOT_TIMEOUT_SECONDS = int(os.environ.get("VM_BOOT_TIMEOUT_SECONDS", "120"))
 # Limites de segurança
 MAX_CMD_LENGTH = 10000
 MAX_OUTPUT_LENGTH = 50000
+
+
+def _parse_bool_env(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_host_allowlist(name: str, default: tuple) -> tuple:
+    raw = os.environ.get(name, "")
+    if not raw.strip():
+        return default
+    hosts = tuple(h.strip().lower() for h in raw.split(",") if h.strip())
+    return hosts or default
+
+
+# Guardrails de destino SSH (mitiga pivoting por prompt injection em tool calls)
+ALLOWED_VM_HOSTS = _parse_host_allowlist("ALLOWED_VM_HOSTS", ("127.0.0.1", "localhost"))
+ALLOW_CUSTOM_SSH_TARGET = _parse_bool_env("ALLOW_CUSTOM_SSH_TARGET", False)
